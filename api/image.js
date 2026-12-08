@@ -41,6 +41,7 @@ module.exports = async function handler(req, res) {
         'Content-Type': 'application/json',
         Accept: 'application/json'
       },
+      signal: AbortSignal.timeout(70000),
       body: JSON.stringify({
         prompt: imagePrompt,
         width: dimensions[0],
