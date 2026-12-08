@@ -22,7 +22,18 @@ module.exports = async function handler(req, res) {
 
   const prompt = 'Create ONE polished original Japanese anime film keyframe for scene ' + sceneNumber + ' of ' + totalScenes + '. High-end 2D hand-drawn anime feature-film illustration, detailed cinematic environment, expressive storytelling, deliberate composition, atmospheric lighting, rich color grading, crisp line art. STORY CONTEXT: ' + idea + '. SCENE CAPTION: ' + caption + '. EXACT VISUAL DIRECTION: ' + (visual || caption) + '. SHOT TYPE: ' + shot + '. IMPORTANT: depict the exact scene direction, not a generic character portrait. Vary framing and subjects naturally: use environmental establishing shots, wide shots, objects, architecture, action choreography, supporting characters, antagonists, and close-ups only when the scene calls for them. Do not force the main hero into every image. If a recurring character is present, preserve their appearance; if the scene describes a location or object without a character, show that location or object as the main subject. The scene must look visually different from other moments in the story. No subtitles, no text, no logos, no watermark.';
 
-  try {
+  // If the first prompt is filtered, retry once with a simpler, non-graphic
+  // description that keeps the scene's setting and composition.
+  const safeText = (value) => String(value || '')
+    .replace(/\\b(kill(?:ed|ing)?|murder(?:ed|ing)?|gore|blood(?:y)?|dismember(?:ed|ment)?|torture(?:d)?|suicid(?:e|al))\\b/gi, 'dramatic')
+    .replace(/\\b(nude|nudity|explicit|sexual)\\b/gi, 'fully clothed')
+    .slice(0, 500);
+
+  const makePrompt = (fallback = false) => fallback
+    ? 'Create one original, non-graphic Japanese anime film illustration. Scene ' + sceneNumber + ' of ' + totalScenes + '. Show ' + safeText(caption) + '. Setting and visual details: ' + safeText(visual || caption) + '. Overall context: ' + safeText(idea) + '. Use a cinematic ' + shot + ' composition, expressive characters where appropriate, a detailed environment, atmospheric lighting, and polished hand-drawn anime art. Depict tension or action in a stylized, non-graphic way. No injury detail, no nudity, no sexual content, no text, no logos, no watermark.'
+    : prompt;
+
+  const requestImage = async (imagePrompt) => {
     const upstream = await fetch('https://ai.api.nvidia.com/v1/genai/black-forest-labs/flux-3-image-klein', {
       method: 'POST',
       headers: {
@@ -31,17 +42,30 @@ module.exports = async function handler(req, res) {
         Accept: 'application/json'
       },
       body: JSON.stringify({
-        prompt,
+        prompt: imagePrompt,
         width: dimensions[0],
         height: dimensions[1],
         steps: 16,
         samples: 1
       })
     });
-
     const raw = await upstream.text();
     let data;
     try { data = JSON.parse(raw); } catch { data = null; }
+    return { upstream, raw, data };
+  };
+
+  try {
+    let result = await requestImage(makePrompt(false));
+    let artifact = result.data?.artifacts?.[0];
+
+    if (result.upstream.ok && !artifact?.base64 && artifact?.finishReason === 'CONTENT_FILTERED') {
+      console.warn('NVIDIA filtered the original scene prompt; retrying once with a simpler non-graphic prompt.');
+      result = await requestImage(makePrompt(true));
+      artifact = result.data?.artifacts?.[0];
+    }
+
+    const { upstream, raw, data } = result;
 
     if (!upstream.ok) {
       const detail = Array.isArray(data?.detail)
@@ -53,18 +77,17 @@ module.exports = async function handler(req, res) {
       });
     }
 
-    const artifact = data?.artifacts?.[0];
     const base64 = artifact?.base64;
     if (!base64) {
       const finishReason = artifact?.finishReason || data?.finishReason || 'not provided';
       const responseFields = data && typeof data === 'object' ? Object.keys(data).join(', ') : 'non-JSON response';
-      console.error('NVIDIA FLUX returned no image:', JSON.stringify({
+      console.error('NVIDIA FLUX returned no image after one safe retry:', JSON.stringify({
         finishReason,
         responseFields,
         artifactFields: artifact && typeof artifact === 'object' ? Object.keys(artifact) : []
       }));
       return res.status(502).json({
-        error: ('NVIDIA returned no image. Finish reason: ' + finishReason + '. Response fields: ' + responseFields + '. Check NVIDIA model access and try again.').slice(0, 300)
+        error: ('NVIDIA could not generate this scene after one safer retry. Finish reason: ' + finishReason + '. Try editing the scene description to remove potentially sensitive details.').slice(0, 300)
       });
     }
 
