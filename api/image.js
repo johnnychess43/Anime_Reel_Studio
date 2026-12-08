@@ -42,13 +42,22 @@ module.exports = async function handler(req, res) {
         Accept: 'application/json'
       },
       signal: AbortSignal.timeout(70000),
-      body: JSON.stringify({
-        prompt: imagePrompt,
-        width: dimensions[0],
-        height: dimensions[1],
-        steps: 16,
-        samples: 1
-      })
+      body: JSON.stringify(endpoint.includes('flux.2-klein-4b')
+        ? {
+            // FLUX.2 Klein has a shorter prompt limit and a maximum of 4 steps.
+            prompt: String(imagePrompt).slice(0, 800),
+            width: dimensions[0],
+            height: dimensions[1],
+            steps: 4,
+            samples: 1
+          }
+        : {
+            prompt: imagePrompt,
+            width: dimensions[0],
+            height: dimensions[1],
+            steps: 16,
+            samples: 1
+          })
     });
     const raw = await upstream.text();
     let data;
