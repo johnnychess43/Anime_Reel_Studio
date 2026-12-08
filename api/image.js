@@ -33,8 +33,8 @@ module.exports = async function handler(req, res) {
     ? 'Create one original, non-graphic Japanese anime film illustration. Scene ' + sceneNumber + ' of ' + totalScenes + '. Show ' + safeText(caption) + '. Setting and visual details: ' + safeText(visual || caption) + '. Overall context: ' + safeText(idea) + '. Use a cinematic ' + shot + ' composition, expressive characters where appropriate, a detailed environment, atmospheric lighting, and polished hand-drawn anime art. Depict tension or action in a stylized, non-graphic way. No injury detail, no nudity, no sexual content, no text, no logos, no watermark.'
     : prompt;
 
-  const requestImage = async (imagePrompt) => {
-    const upstream = await fetch('https://ai.api.nvidia.com/v1/genai/black-forest-labs/flux-3-image-klein', {
+  const requestImage = async (imagePrompt, endpoint = 'https://ai.api.nvidia.com/v1/genai/black-forest-labs/flux-3-image-klein') => {
+    const upstream = await fetch(endpoint, {
       method: 'POST',
       headers: {
         Authorization: 'Bearer ' + key,
@@ -60,8 +60,19 @@ module.exports = async function handler(req, res) {
     let artifact = result.data?.artifacts?.[0];
 
     if (result.upstream.ok && !artifact?.base64 && artifact?.finishReason === 'CONTENT_FILTERED') {
-      console.warn('NVIDIA filtered the original scene prompt; retrying once with a simpler non-graphic prompt.');
+      console.warn('NVIDIA FLUX 3 filtered the original scene prompt; retrying with a simpler non-graphic prompt.');
       result = await requestImage(makePrompt(true));
+      artifact = result.data?.artifacts?.[0];
+    }
+
+    // Last fallback: try NVIDIA's separate FLUX.2 Klein endpoint if FLUX 3
+    // still returns CONTENT_FILTERED. This is a different model endpoint.
+    if (result.upstream.ok && !artifact?.base64 && artifact?.finishReason === 'CONTENT_FILTERED') {
+      console.warn('NVIDIA FLUX 3 filtered the simplified prompt; trying FLUX.2 Klein.');
+      result = await requestImage(
+        makePrompt(true),
+        'https://ai.api.nvidia.com/v1/genai/black-forest-labs/flux.2-klein-4b'
+      );
       artifact = result.data?.artifacts?.[0];
     }
 
