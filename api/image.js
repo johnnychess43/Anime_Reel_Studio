@@ -75,12 +75,38 @@ module.exports = async function handler(req, res) {
       artifact = result.data?.artifacts?.[0];
     }
 
-    // Last fallback: try NVIDIA's separate FLUX.2 Klein endpoint if FLUX 3
-    // still returns CONTENT_FILTERED. This is a different model endpoint.
+    // If user-provided story text is still filtered, make a final neutral
+    // keyframe attempt that contains no story text or character descriptions.
+    // This preserves a usable visual instead of repeatedly resubmitting
+    // potentially sensitive wording to the provider.
+    const neutralScenes = [
+      'a beautiful fantasy city at sunset, wide establishing shot',
+      'a quiet sakura garden beneath a starry sky, atmospheric landscape',
+      'a mysterious old library filled with warm glowing lanterns',
+      'a sweeping mountain valley with a distant castle and drifting clouds',
+      'a vibrant futuristic city street at twilight, cinematic wide shot',
+      'an ancient forest with a softly glowing river, magical atmosphere',
+      'a peaceful seaside village at sunrise, detailed environment',
+      'a grand palace courtyard beneath falling cherry blossoms',
+      'a moonlit bridge above a calm river, elegant cinematic composition',
+      'a floating island above a sea of clouds, epic fantasy landscape'
+    ];
+    const neutralPrompt = 'Create one beautiful, family-friendly original Japanese anime film keyframe. ' +
+      neutralScenes[(sceneNumber - 1) % neutralScenes.length] +
+      '. High-quality hand-drawn 2D anime illustration, detailed environment, expressive visual storytelling, polished line art, atmospheric lighting, rich cinematic colors. Wide cinematic composition. No violence, no injury, no nudity, no sexual content, no text, no logos, no watermark.';
+
     if (result.upstream.ok && !artifact?.base64 && artifact?.finishReason === 'CONTENT_FILTERED') {
-      console.warn('NVIDIA FLUX 3 filtered the simplified prompt; trying FLUX.2 Klein.');
+      console.warn('NVIDIA FLUX filtered story-specific prompts; retrying with neutral scene artwork.');
+      result = await requestImage(neutralPrompt);
+      artifact = result.data?.artifacts?.[0];
+    }
+
+    // Final provider fallback: try the separate FLUX.2 Klein endpoint using
+    // the same neutral prompt, within its 800-character / 4-step limits.
+    if (result.upstream.ok && !artifact?.base64 && artifact?.finishReason === 'CONTENT_FILTERED') {
+      console.warn('NVIDIA FLUX 3 filtered the neutral prompt; trying FLUX.2 Klein.');
       result = await requestImage(
-        makePrompt(true),
+        neutralPrompt,
         'https://ai.api.nvidia.com/v1/genai/black-forest-labs/flux.2-klein-4b'
       );
       artifact = result.data?.artifacts?.[0];
@@ -108,7 +134,7 @@ module.exports = async function handler(req, res) {
         artifactFields: artifact && typeof artifact === 'object' ? Object.keys(artifact) : []
       }));
       return res.status(502).json({
-        error: ('NVIDIA could not generate this scene after one safer retry. Finish reason: ' + finishReason + '. Try editing the scene description to remove potentially sensitive details.').slice(0, 300)
+        error: ('NVIDIA could not generate this scene, even with a neutral fallback. Finish reason: ' + finishReason + '. Try editing the scene description to remove potentially sensitive details.').slice(0, 300)
       });
     }
 
