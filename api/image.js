@@ -10,7 +10,7 @@ module.exports = async function handler(req, res) {
   const shot = String(req.body?.shotType || 'wide').slice(0, 30);
   const sceneNumber = Math.max(1, Math.min(20, Number(req.body?.sceneNumber) || 1));
   const totalScenes = Math.max(1, Math.min(20, Number(req.body?.totalScenes) || 10));
-  const format = String(req.body?.format || '9:16');;
+  const format = String(req.body?.format || '9:16');
   const visualStyle = req.body?.visualStyle === 'cinematic' ? 'cinematic' : 'anime';
 
   if (!caption) return res.status(400).json({ error: 'This scene has no caption yet.' });
@@ -32,7 +32,7 @@ module.exports = async function handler(req, res) {
     .slice(0, 500);
 
   const makePrompt = (fallback = false) => fallback
-    ? 'Create one original, non-graphic Japanese anime film illustration. Scene ' + sceneNumber + ' of ' + totalScenes + '. Show ' + safeText(caption) + '. Setting and visual details: ' + safeText(visual || caption) + '. Overall context: ' + safeText(idea) + '. Use a cinematic ' + shot + ' composition, expressive characters where appropriate, a detailed environment, atmospheric lighting, and polished hand-drawn anime art. Depict tension or action in a stylized, non-graphic way. No injury detail, no nudity, no sexual content, no text, no logos, no watermark.'
+    ? 'Create one original, non-graphic cinematic story frame. ' + styleDirection + ' Scene ' + sceneNumber + ' of ' + totalScenes + '. Show ' + safeText(caption) + '. Setting and visual details: ' + safeText(visual || caption) + '. Overall context: ' + safeText(idea) + '. Use a cinematic ' + shot + ' composition, consistent recurring character appearance, detailed environment and atmospheric lighting. Depict tension or action in a stylized, non-graphic way. No injury detail, no nudity, no sexual content, no text, no logos, no watermark.'
     : prompt;
 
   const requestImage = async (imagePrompt, endpoint = 'https://ai.api.nvidia.com/v1/genai/black-forest-labs/flux-3-image-klein') => {
