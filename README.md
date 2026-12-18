@@ -18,3 +18,18 @@ Add keys in Vercel Project Settings → Environment Variables. Keep secrets serv
 
 ## Deploy
 Import this repository into Vercel. The project uses static `index.html` plus serverless functions in `api/`.
+
+
+## Moving character video clips (free-first)
+
+- Open the **Wan 2.2 Image-to-Video** demo from the creator interface.
+- Generate a short video from the current scene's artwork and a motion prompt.
+- Download the resulting MP4, return to Anime Reel Studio, select that scene, and choose **Add moving clip**.
+- Repeat for each scene. Imported clips are shown in the canvas preview and included in the final WebM export with generated speech and soundtrack.
+- If a scene has a moving clip, its clip is used instead of its still artwork.
+
+Demo: https://huggingface.co/spaces/AST-1320/Wan-2.2-14B-Image-to-Video-Lightning
+
+**Free-tier note:** Hugging Face ZeroGPU has daily quotas and shared queues. The current free-account quota is limited (5 GPU minutes per day according to Hugging Face's documentation), so generate short clips and expect occasional waiting. The demo may change or become unavailable. See https://huggingface.co/docs/hub/en/spaces-api-endpoints.
+
+Imported video files are held in the browser session and are not embedded in the JSON project file. Re-add the clips after reloading a saved project.
