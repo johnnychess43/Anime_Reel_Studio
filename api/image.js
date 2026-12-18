@@ -93,9 +93,10 @@ module.exports = async function handler(req, res) {
       'a moonlit bridge above a calm river, elegant cinematic composition',
       'a floating island above a sea of clouds, epic fantasy landscape'
     ];
-    const neutralPrompt = 'Create one beautiful, family-friendly original Japanese anime film keyframe. ' +
+    const neutralPrompt = 'Create one beautiful, family-friendly original cinematic story frame. ' +
+      (visualStyle === 'cinematic' ? 'Photorealistic premium 3D CGI fantasy film still, realistic human characters and materials, ornate architecture, dramatic natural lighting, shallow depth of field. ' : 'High-quality hand-drawn 2D anime illustration, detailed environment, polished line art, atmospheric lighting, rich cinematic colors. ') +
       neutralScenes[(sceneNumber - 1) % neutralScenes.length] +
-      '. High-quality hand-drawn 2D anime illustration, detailed environment, expressive visual storytelling, polished line art, atmospheric lighting, rich cinematic colors. Wide cinematic composition. No violence, no injury, no nudity, no sexual content, no text, no logos, no watermark.';
+      '. Wide cinematic composition. No violence, no injury, no nudity, no sexual content, no text, no logos, no watermark.';
 
     if (result.upstream.ok && !artifact?.base64 && artifact?.finishReason === 'CONTENT_FILTERED') {
       console.warn('NVIDIA FLUX filtered story-specific prompts; retrying with neutral scene artwork.');
