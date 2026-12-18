@@ -13,7 +13,8 @@ Add keys in Vercel Project Settings → Environment Variables. Keep secrets serv
 - NVIDIA FLUX.3 Image Klein artwork per scene, in either classic 2D anime or realistic 3D cinematic fantasy style.
 - NVIDIA Magpie text-to-speech.
 - Original generated instrumental soundtrack.
-- Responsive creator interface, scene editor, timeline and WebM export.\n- Cinematic fantasy mode inspired by realistic fantasy reels: lifelike character portraits, ornate settings, dramatic framing and magical visual effects.
+- Responsive creator interface, scene editor, timeline and WebM export.
+- Cinematic fantasy mode inspired by realistic fantasy reels: lifelike character portraits, ornate settings, dramatic framing and magical visual effects.
 
 ## Deploy
 Import this repository into Vercel. The project uses static `index.html` plus serverless functions in `api/`.
