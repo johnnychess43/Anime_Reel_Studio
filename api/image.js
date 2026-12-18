@@ -10,7 +10,7 @@ module.exports = async function handler(req, res) {
   const shot = String(req.body?.shotType || 'wide').slice(0, 30);
   const sceneNumber = Math.max(1, Math.min(20, Number(req.body?.sceneNumber) || 1));
   const totalScenes = Math.max(1, Math.min(20, Number(req.body?.totalScenes) || 10));
-  const format = String(req.body?.format || '9:16');
+  const format = String(req.body?.format || '9:16');\n  const visualStyle = req.body?.visualStyle === 'cinematic' ? 'cinematic' : 'anime';
 
   if (!caption) return res.status(400).json({ error: 'This scene has no caption yet.' });
 
@@ -20,7 +20,7 @@ module.exports = async function handler(req, res) {
     : format === '4:5' ? [880, 1184]
     : [832, 1248];
 
-  const prompt = 'Create ONE polished original Japanese anime film keyframe for scene ' + sceneNumber + ' of ' + totalScenes + '. High-end 2D hand-drawn anime feature-film illustration, detailed cinematic environment, expressive storytelling, deliberate composition, atmospheric lighting, rich color grading, crisp line art. STORY CONTEXT: ' + idea + '. SCENE CAPTION: ' + caption + '. EXACT VISUAL DIRECTION: ' + (visual || caption) + '. SHOT TYPE: ' + shot + '. IMPORTANT: depict the exact scene direction, not a generic character portrait. Vary framing and subjects naturally: use environmental establishing shots, wide shots, objects, architecture, action choreography, supporting characters, antagonists, and close-ups only when the scene calls for them. Do not force the main hero into every image. If a recurring character is present, preserve their appearance; if the scene describes a location or object without a character, show that location or object as the main subject. The scene must look visually different from other moments in the story. No subtitles, no text, no logos, no watermark.';
+  const styleDirection = visualStyle === 'cinematic' ? 'Photorealistic premium 3D CGI medieval fantasy film still, realistic human faces and skin texture, detailed hair, ornate royal costumes and armor, believable anatomy, dramatic natural lighting, shallow depth of field, cinematic close-up cinematography, realistic materials, subtle film grain, epic palace and castle production design. NOT anime, NOT cartoon, NOT 2D illustration.' : 'High-end 2D hand-drawn Japanese anime feature-film illustration, expressive character design, crisp line art, detailed painted environments, rich cinematic color grading.';\n  const prompt = 'Create ONE polished original cinematic story keyframe for scene ' + sceneNumber + ' of ' + totalScenes + '. ' + styleDirection + ' STORY CONTEXT: ' + idea + '. SCENE CAPTION: ' + caption + '. EXACT VISUAL DIRECTION: ' + (visual || caption) + '. SHOT TYPE: ' + shot + '. IMPORTANT: depict the exact scene direction, not a generic character portrait. Preserve recurring characters consistently across scenes: same face, apparent age, hairstyle, hair color, costume, accessories and body proportions. Vary framing naturally with environmental establishing shots, wide shots, architecture, crowds, supporting characters, antagonists, dramatic close-ups and action shots when appropriate. Do not force the hero into every image. If the scene describes a location or object without a character, make that the main subject. Each scene must have a distinct composition. No subtitles, no text, no logos, no watermark.';
 
   // If the first prompt is filtered, retry once with a simpler, non-graphic
   // description that keeps the scene's setting and composition.
