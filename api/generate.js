@@ -22,7 +22,7 @@ module.exports = async function handler(req, res) {
   const key = process.env.NVIDIA_API_KEY;
   if (!key) return res.status(503).json({ error: 'NVIDIA_API_KEY is missing in Vercel Environment Variables.' });
   const idea = typeof req.body?.idea === 'string' ? req.body.idea.trim() : ''; // No app-imposed character limit; provider context/request limits still apply.
-  if (idea.length < 8) return res.status(400).json({ error: 'Enter a story idea with at least 8 characters.' });
+  if (idea.length < 8 || idea.length > 4000) return res.status(400).json({ error: 'Enter a story idea between 8 and 4,000 characters.' });
   const platform = String(req.body?.platform || 'tiktok').slice(0, 30);
   const format = String(req.body?.format || '9:16').slice(0, 10);
   const visualStyle = req.body?.visualStyle === 'cinematic' ? 'cinematic' : 'anime';
