@@ -1,6 +1,24 @@
 // Generates a scene-specific anime keyframe with NVIDIA FLUX. The API key stays server-side.
 module.exports = async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
+  const declaredLength = Number(req.headers['content-length'] || 0);
+  if (declaredLength > 16 * 1024 || Buffer.byteLength(JSON.stringify(req.body ?? {}), 'utf8') > 16 * 1024) {
+    return res.status(413).json({ error: 'Request is too large. Keep scene details under 16 KB.' });
+  }
+  if (req.headers['content-type'] && !String(req.headers['content-type']).toLowerCase().includes('application/json')) {
+    return res.status(415).json({ error: 'Content-Type must be application/json.' });
+  }
+  const origin = req.headers.origin;
+  const host = req.headers['x-forwarded-host'] || req.headers.host;
+  if (origin && host) {
+    try {
+      if (new URL(origin).host !== String(host).split(',')[0].trim()) {
+        return res.status(403).json({ error: 'Cross-origin requests are not allowed.' });
+      }
+    } catch {
+      return res.status(403).json({ error: 'Invalid request origin.' });
+    }
+  }
   const key = process.env.NVIDIA_FLUX_KEY || process.env.NVIDIA_API_KEY;
   if (!key) return res.status(503).json({ error: 'NVIDIA_FLUX_KEY (or NVIDIA_API_KEY fallback) is missing in Vercel Environment Variables. Add it and redeploy.' });
 
