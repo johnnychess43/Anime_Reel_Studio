@@ -33,6 +33,7 @@ module.exports = async function handler(req, res) {
     const upstream = await fetch('https://877104f7-e885-42b9-8de8-f6e4c6303969.invocation.api.nvcf.nvidia.com/v1/audio/synthesize', {
       method: 'POST',
       headers: { Authorization: 'Bearer ' + key },
+      signal: AbortSignal.timeout(45000),
       body: form
     });
     if (!upstream.ok) {
