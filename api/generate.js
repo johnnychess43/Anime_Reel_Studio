@@ -35,6 +35,7 @@ module.exports = async function handler(req, res) {
     const upstream = await fetch('https://integrate.api.nvidia.com/v1/chat/completions', {
       method: 'POST',
       headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
+      signal: AbortSignal.timeout(45000),
       body: JSON.stringify({
         model: selectedModel,
         temperature: 0.8,
